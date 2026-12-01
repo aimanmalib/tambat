@@ -20,7 +20,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "gate": "bash scripts/gerbang-ujian.sh",
-    "build:verifier": "tsx scripts/build-verifier.ts"
+    "build:verifier": "tsx scripts/build-verifier.ts",
+    "build:sweep": "tsx scripts/build-sweep.ts"
   },
   "dependencies": {
     "@bitauth/libauth": "3.0.0",

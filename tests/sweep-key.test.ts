@@ -43,7 +43,8 @@ const keys = keysFromPhrase(phrase, config.network);
 const recipientKeys = keysFromPhrase(generateBip39Mnemonic(), config.network);
 const to = recipientKeys.address;
 const sourceScript = (cashAddressToLockingBytecode(keys.address) as { bytecode: Uint8Array }).bytecode;
-const secrets = [...phrase.split(' '), encodePrivateKeyWif(keys.bchPrivateKey, 'mainnet'), binToHex(keys.bchPrivateKey)];
+const words = phrase.split(' ');
+const secrets = [encodePrivateKeyWif(keys.bchPrivateKey, 'mainnet'), binToHex(keys.bchPrivateKey)];
 
 /** A transaction paying `outputs`, made distinct by `salt`. */
 function funding(outputs: Output[], salt: number, height = 950_000): FakeChainTx {
@@ -128,6 +129,10 @@ afterAll(() => {
   const all = printed.join('\n').toLowerCase();
   expect(printed.length).toBeGreaterThan(20);
   for (const secret of secrets) expect(all.includes(secret.toLowerCase())).toBe(false);
+  // Phrase words are short ("act", "ten"), so they are compared as whole tokens: a random address or txid in the
+  // output may contain one by chance, a leaked phrase prints them as tokens.
+  const tokens = new Set(all.match(/[a-z0-9]+/g));
+  for (const word of words) expect(tokens.has(word), 'a phrase word was printed').toBe(false);
 });
 
 describe('sweep a demo key: refusals before the chain is read', () => {

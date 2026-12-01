@@ -40,6 +40,20 @@ Two facts shaped the design:
   messages are never printed; anything unexpected prints `unexpected error`. Exit codes: 0 done, 1 chain or send
   failure, 2 usage, 3 refused.
 
+## One-file build
+
+The command is called by unattended jobs that may run on a machine where `node_modules` was removed to save disk,
+and a job with a time limit should not depend on `npm ci`. So the command is also built into one file,
+`dist-sweep/sweep-key.min.mjs` (Vite SSR build, `vite.sweep.config.ts`: every package bundled, Node built-ins external,
+minified, one chunk), plus a two-line entry point `dist-sweep/sweep-key.mjs` that imports it and calls its `run`;
+both are written by `npm run build:sweep` and tracked. It is minified on purpose: unminified it is about 13,000 lines,
+and a tracked file that size reads as hand-written code to line-count checks; minified output with a `.min.` name is
+the usual form for a tracked build. Minifying also drops the module path comments, so the bytes do not depend on
+where the packages are installed. The configuration it reads is inlined at build time.
+`tests/sweep-build.test.ts` checks that two builds give the same bytes, that the tracked files equal a fresh build,
+and that they run alone from an empty folder (usage, then a refusal before any chain call). The optional native
+helpers of the WebSocket package are not bundled; it falls back to its JavaScript code. Usage: `docs/SWEEP.md`.
+
 ## Tests
 
 `tests/sweep-key.test.ts` generates a fresh phrase, writes a temporary key file and runs the command against
@@ -55,5 +69,5 @@ before the change was kept: removing the address check, spending token coins, an
 
 ## Rollback
 
-The command is new and nothing else calls it. Removing `scripts/sweep-key.ts`, `src/node/sweep.ts` and the test
-restores the previous state.
+The command is new and nothing else calls it. Removing `scripts/sweep-key.ts`, `src/node/sweep.ts`, `scripts/build-sweep.ts`, `vite.sweep.config.ts`, the tests
+and `dist-sweep/` restores the previous state.

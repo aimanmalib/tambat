@@ -8,7 +8,8 @@
  * Exit codes: 0 done, 1 chain or send failure, 2 usage, 3 refused (nothing sent).
  * Errors are fixed messages: no phrase, key, file content or library message is ever printed (docs/SWEEP.md).
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { binToHex } from '@bitauth/libauth';
 import { config } from '../src/config.js';
 import { electrumChain, scripthashOf, type ChainSource, type OpenChain } from '../src/core/anchor-chain.js';
@@ -194,11 +195,23 @@ export async function main(argv: string[], deps: SweepDeps): Promise<number> {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  process.exitCode = await main(process.argv.slice(2), {
+/** True when this module is the program Node was started with (also inside the one-file build, under any path). */
+function isEntry(): boolean {
+  try {
+    return process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+}
+
+/** Runs the command with the configured chain servers and the process streams. The one-file build's entry calls this. */
+export function run(argv: string[]): Promise<number> {
+  return main(argv, {
     openChain: electrumChain(),
     readKeyFile,
     out: (t) => process.stdout.write(t),
     err: (t) => process.stderr.write(`${t}\n`),
   });
 }
+
+if (isEntry()) process.exitCode = await run(process.argv.slice(2));
