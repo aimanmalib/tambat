@@ -9,8 +9,8 @@ Decision record: [0026](decisions/0026-key-sweep.md).
 
 ## Command
 
-Run from the repository root. The configuration is built into the file, so the working directory only matters for a
-relative `--key` path:
+Working directory (`cwd`): the repository root. The configuration is built into the file, so the working directory
+only matters for a relative `--key` path. Call it as an argument list, no shell needed:
 
 ```
 <node 22> dist-sweep/sweep-key.mjs --key <file> --to <cashaddr> --from <cashaddr> [--dry-run]
