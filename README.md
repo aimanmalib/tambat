@@ -8,8 +8,7 @@
 <a href="https://youtu.be/S1PH3tSgvi0"><b>&#9654;&#xFE0E; demo video, 56 s</b></a> · <a href="https://tambat.sasateguh.com"><b>live demo</b></a> · <a href="https://tambat.sasateguh.com/deck.pdf">slides</a> · <a href="https://tambat.sasateguh.com/judges"><b>Judging? Start here</b></a> · <a href="#try-it-in-60-seconds">Try it</a> · <a href="#run-it-locally">Run it</a> · <a href="#tests">Tests</a> · <a href="#known-limits-and-next-steps">Limits</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
-Bind a Bitcoin Cash address to a Nostr public key, publish the binding to Nostr relays, and let anyone verify it without
-trusting a server.
+Bind a Bitcoin Cash address to a Nostr public key, publish the binding to Nostr relays, and let anyone verify it without trusting a server.
 
 Built for BCH BLAZE 2026, bounty "Decentralized Identity". New project, first commit after the 14 November start:
 https://github.com/aimanmalib/tambat/commit/988ff7db24092061477503a63fe28fcbb866b92c. Live demo: https://tambat.sasateguh.com
