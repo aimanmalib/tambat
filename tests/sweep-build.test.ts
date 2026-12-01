@@ -56,10 +56,11 @@ describe('one-file key sweep build', () => {
     writeFileSync(keyFile, JSON.stringify({ phrase }), { mode: 0o600 });
     const other = keysFromPhrase(generateBip39Mnemonic(), config.network).address;
     const to = keysFromPhrase(generateBip39Mnemonic(), config.network).address;
+    const own = keysFromPhrase(phrase, config.network).address;
     const refused = runAlone(['--key', keyFile, '--to', to, '--from', other, '--dry-run']);
     expect(refused.status).toBe(3);
     expect(refused.stdout).toBe('');
-    expect(refused.stderr).toBe('refused: the key does not control the --from address\n');
+    expect(refused.stderr).toBe(`refused: the key does not control the --from address; it controls ${own}\n`);
     for (const word of phrase.split(' ')) expect(refused.stderr).not.toMatch(new RegExp(`\\b${word}\\b`));
   }, 60_000);
 });

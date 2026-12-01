@@ -139,7 +139,7 @@ describe('sweep a demo key: refusals before the chain is read', () => {
   it('refuses when the key does not control the --from address, without opening the chain', async () => {
     const r = await run(args([], recipientKeys.address, keys.address), chainOf([funding([plain(5000)], 1)]));
     expect(r.rc).toBe(3);
-    expect(r.stderr).toMatch(/does not control the --from address/);
+    expect(r.stderr).toBe(`refused: the key does not control the --from address; it controls ${keys.address}\n`);
     expect([r.stdout, r.sent.length, r.opened]).toEqual(['', 0, 0]);
   });
 

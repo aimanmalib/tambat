@@ -26,7 +26,9 @@ Two facts shaped the design:
   `--dry-run` for an existing caller. Any other argument, a missing one or a repeated one prints the usage, exit 2.
 - Order of checks, all before any chain call: `--from` is a P2PKH CashAddr on `config.network`; `--to` is a CashAddr
   on the same network (P2PKH or P2SH, token-aware or not) and not the source; the key file holds a phrase; the key at
-  m/44'/145'/0'/0/0 controls `--from`. Any failure is a refusal, exit 3, and the chain is not opened.
+  m/44'/145'/0'/0/0 controls `--from`. Any failure is a refusal, exit 3, and the chain is not opened. A key that
+  controls another address is refused with that address named: it is public, and it tells an operator holding several
+  demo key files which one belongs to `--from` (a dry run against the live demo address found exactly this mix-up).
 - Coins: every listed coin is checked against its source transaction (`blockchain.transaction.get`, decoded with
   libauth): the output must exist, pay the source address and hold the listed value, or the command fails. Coins whose
   output carries a token are left alone and reported on stderr (and in the dry run). Unconfirmed coins are spent too:

@@ -47,7 +47,7 @@ Values come from `config/tambat.json`, read at build time: `network`, `anchor.el
 | 0 | Done | Live run: exactly `<txid>\n`. Dry run: JSON with `from`, `to`, `coins`, `tokenCoins`, `totalSats`, `sizeBytes`, `feeSats`, `sendSats`, `txid`, `sent: false`. |
 | 1 | Chain or send failure (no server answered, a source transaction does not match, the server refused the transaction or reported another txid) | empty |
 | 2 | Usage | empty |
-| 3 | Refused: bad address, wrong network, recipient is the source, key file unreadable or without a phrase, key does not control `--from`, no plain coins, fee too high, output below dust | empty |
+| 3 | Refused: bad address, wrong network, recipient is the source, key file unreadable or without a phrase, key does not control `--from` (the message names the address it does control), no plain coins, fee too high, output below dust | empty |
 
 A caller treats the run as sent only when the exit code is 0 and stdout is one 64-character hex txid. Messages go to
 stderr, one line each.

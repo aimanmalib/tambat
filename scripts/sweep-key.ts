@@ -135,7 +135,8 @@ async function sweep(args: Args, deps: SweepDeps, limits: SweepLimits): Promise<
     throw new SweepError('key file phrase is not a valid BIP39 phrase', 3);
   }
   const from = args.from.trim().toLowerCase();
-  if (keys.address !== from) throw new SweepError('refused: the key does not control the --from address', 3);
+  // The address a key controls is public, so naming it tells the caller which key file is which without revealing the key.
+  if (keys.address !== from) throw new SweepError(`refused: the key does not control the --from address; it controls ${keys.address}`, 3);
   let chain: ChainSource;
   try {
     chain = await deps.openChain();
