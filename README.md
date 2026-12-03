@@ -216,8 +216,8 @@ Bindings written by any client that follows NIP-39 are read the same way ([read 
 `bitcoincash:q…` as the platform, the earlier `bch:bitcoincash:q…`, a bare txid, or the signature as `msg:<base64>`; some prove the address with a transaction instead of a signed message (`tx:<txid>`: the
 transaction spends from the address and carries the same text in an OP_RETURN output). For those, Look up, the wall and the
 CLI read the transaction from the chain servers, keep it only when they agree, run it through the BCH virtual machine with
-the outputs it spends and compare the OP_RETURN with the text for the author's npub (steps `tx_found`, `address_match`,
-`tx_text`; [SPEC](docs/SPEC.md) section 4, [ADR 0021](docs/decisions/0021-tx-proof.md)). Each result is labelled "Signed
+the outputs it spends, require the input from the address to sign every output, and compare the OP_RETURN with the text for the author's npub
+(steps `tx_found`, `address_match`, `tx_text`; [SPEC](docs/SPEC.md) section 4, [ADR 0021](docs/decisions/0021-tx-proof.md), [ADR 0027](docs/decisions/0027-tx-proof-signs-every-output.md)). Each result is labelled "Signed
 message" or "On-chain proof". On 2026-11-20 Tambat verified 12 of 13 newest bindings by other clients on the default relays
 (the 13th is on chipnet), and the demo binding was verified by 1 of 4 independent NIP-39 verifiers; the other three take only an on-chain proof ([measured](docs/MEASURED.md#interoperability), `tests/tx-proof-interop.test.ts`, `tests/interop-write.test.ts`).
 
@@ -331,7 +331,7 @@ site. Open it at https://tambat.sasateguh.com/verify/ or download it from there.
 SHA-256 of `tambat-verify.html` built from this commit:
 
 ```
-4c3354010fd942a99455fdc59ddb1ecaba5f3a9df448f9ca6eafb86f3cbe67ab  tambat-verify.html
+7745e92d2aec0ac7b07b654c36518fda45ea603bb98f9dfaf4d41e27a8244e51  tambat-verify.html
 ```
 
 To check a copy, rebuild it and compare: `npm ci && npm run build:verifier` prints the hash of `dist-verifier/tambat-verify.html`;

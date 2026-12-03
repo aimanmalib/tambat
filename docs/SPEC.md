@@ -100,7 +100,7 @@ A `tx:<txid>` claim runs these steps in place of `bch_sig`:
 | Step | Check |
 |---|---|
 | `tx_found` | The configured chain servers agree on the transaction (the same quorum rule as the anchor, below), and it hashes to `txid`. Fails `tx_not_found` when the servers agree they do not have it, `tx_id_mismatch` when it hashes to something else. Skipped (`chain_unreadable`) when the chain was not read or the servers did not agree. |
-| `address_match` | At least one input spends a P2PKH output of the claimed address with that address's public key, and the whole transaction, with the outputs it spends, passes the BCH virtual machine. Fails `tx_no_input_from_address`. |
+| `address_match` | At least one input spends a P2PKH output of the claimed address with that address's public key and signs every output (hash type `SIGHASH_ALL`, with or without the `ANYONECANPAY` and `UTXOS` flags), and the whole transaction, with the outputs it spends, passes the BCH virtual machine. Fails `tx_no_input_from_address`. |
 | `tx_text` | One `OP_RETURN` output of data pushes carries the verification text for the event author's npub as one whole push. Fails `tx_text_mismatch`. |
 | `network` | As for a signed message. |
 | `key_separation` | As for a signed message, with the public key from the spending input. |

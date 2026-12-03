@@ -4,21 +4,21 @@
  * against transactions signed here with the public test phrase. Every chain is a fake; nothing is sent anywhere.
  */
 import { readFileSync } from 'node:fs';
-import { binToHex, utf8ToBin, encodeDataPush } from '@bitauth/libauth';
+import { binToHex, createVirtualMachineBCH, decodeTransaction, encodeDataPush, hexToBin, utf8ToBin } from '@bitauth/libauth';
 import { describe, expect, it } from 'vitest';
 import type { ChainServer } from '../src/core/chain-quorum.js';
 import { parseP2pkhAddress, type P2pkhAddress } from '../src/core/cashaddr.js';
 import { createBindingEvent } from '../src/core/binding.js';
 import { finalizeEvent } from 'nostr-tools/pure';
 import { verificationText, type Event } from '../src/core/nostr.js';
-import { checkTxProof, parseProof, proofOutput, readTxEvidence, type TxEvidence } from '../src/core/tx-proof.js';
+import { checkTxProof, parseProof, proofOutput, readTxEvidence, signsEveryOutput, type TxEvidence } from '../src/core/tx-proof.js';
 import { proofTxids, verifyBindingOnChain } from '../src/core/verify-chain.js';
 import { verifyBinding } from '../src/core/verify.js';
 import { buildWall, loadWall, type Wall } from '../src/core/wall.js';
 import { lookupByAddress } from '../src/core/discover.js';
 import { signMessage } from '../src/core/bchmsg.js';
 import { fakeRelay, keys, other, vectors } from './helpers.js';
-import { hashOf, holding, proofTx, server } from './tx-proof-kit.js';
+import { hashOf, holding, proofTx, proofTxWithHashType, server } from './tx-proof-kit.js';
 
 const fx = JSON.parse(readFileSync(new URL('./fixtures/tx-proof-mainnet.json', import.meta.url), 'utf8')) as {
   npub: string;
@@ -114,6 +114,32 @@ describe('proofs signed here with the public test phrase', () => {
     const padded = new Uint8Array([0x6a, ...encodeDataPush(utf8ToBin(`${verificationText(keys.npub)} `))]);
     const t = proofTx(keys.npub, padded);
     expect(checkTxProof(t.txid, addr(keys.address), keys.npub, t.evidence)).toMatchObject({ code: 'tx_text_mismatch' });
+  });
+
+  it('fails when the input signs no outputs or one output (NONE, SINGLE), though the virtual machine accepts it', () => {
+    for (const hashType of [0x42, 0x62, 0x43, 0xc2]) {
+      const t = proofTxWithHashType(keys.npub, hashType);
+      const tx = decodeTransaction(hexToBin(t.evidence.raw));
+      if (typeof tx === 'string') throw new Error(tx);
+      const spent = decodeTransaction(hexToBin(Object.values(t.evidence.sources)[0] ?? ''));
+      if (typeof spent === 'string') throw new Error(spent);
+      expect(createVirtualMachineBCH(true).verify({ transaction: tx, sourceOutputs: [spent.outputs[0]!] }), `0x${hashType.toString(16)}`).toBe(true);
+      expect(checkTxProof(t.txid, addr(keys.address), keys.npub, t.evidence), `0x${hashType.toString(16)}`).toMatchObject({
+        ok: false,
+        step: 'address_match',
+        code: 'tx_no_input_from_address',
+        reason: expect.stringMatching(/signature over every output/),
+      });
+    }
+  });
+
+  it('passes with every hash type that signs all outputs (ALL, with UTXOS or ANYONECANPAY)', () => {
+    for (const hashType of [0x41, 0x61, 0xc1]) {
+      const t = proofTxWithHashType(keys.npub, hashType);
+      expect(checkTxProof(t.txid, addr(keys.address), keys.npub, t.evidence).ok, `0x${hashType.toString(16)}`).toBe(true);
+    }
+    expect([0x41, 0x61, 0xc1].every(signsEveryOutput)).toBe(true);
+    expect([0x42, 0x43, 0x62, 0x63, 0xc2, 0xc3, 0x45].some(signsEveryOutput)).toBe(false);
   });
 
   it('fails when the spending input belongs to another address', () => {

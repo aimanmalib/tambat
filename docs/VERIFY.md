@@ -137,6 +137,10 @@ jq .event tests/fixtures/tx-proof-mainnet.json | npx tsx bin/tambat.ts verify -
 It exits 0 and prints `tx_found`, `address_match`, `tx_text`, `network` and `key_separation` as passed for the claim marked
 `on-chain proof`. With no chain server answering, the claim is skipped and does not pass: there is no proof without the chain.
 
+When checking one by hand, look at the last byte of the signature in the input that spends from the address: it must be a
+`SIGHASH_ALL` type (`41`, `61` or `c1`). With `NONE` the signature covers no output, and with `SINGLE` only the output at the
+input's own index, so the text could have been put there by anyone holding that signature.
+
 The demo key's binding is one, written by a real wallet over WizardConnect on mainnet (transaction
 `c5e9726c95bc325867fe88f9a0a1577fdd645545160d42b59309f63a2dc23c01`, block 978362; [measured](MEASURED.md#third-party-wallet-over-wizardconnect)):
 

@@ -81,16 +81,26 @@ export function proofOutput(npub: string): Uint8Array {
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
 
-/** The public key at the end of a P2PKH unlocking bytecode (`<sig> <pubkey>`), or null for any other shape. */
-function unlockingPublicKey(unlocking: Uint8Array): Uint8Array | null {
+/**
+ * The public key at the end of a P2PKH unlocking bytecode (`<sig> <pubkey>`) and the signature's hash type (its last
+ * byte), or null for any other shape.
+ */
+function unlockingKey(unlocking: Uint8Array): { publicKey: Uint8Array; hashType: number } | null {
   const sigLength = unlocking[0];
   if (sigLength === undefined || sigLength < 1 || sigLength > 75) return null;
   const at = 1 + sigLength;
   const keyLength = unlocking[at];
   if (keyLength !== 33 && keyLength !== 65) return null;
   if (unlocking.length !== at + 1 + keyLength) return null;
-  return unlocking.slice(at + 1);
+  return { publicKey: unlocking.slice(at + 1), hashType: unlocking[sigLength] ?? 0 };
 }
+
+/**
+ * True when a signature with this hash type covers every output: base type SIGHASH_ALL. The ANYONECANPAY and UTXOS
+ * flags only change which inputs are covered. With NONE or SINGLE the OP_RETURN is not signed, so anyone holding the
+ * signature could put another npub's text there and the transaction would still pass the virtual machine.
+ */
+export const signsEveryOutput = (hashType: number): boolean => (hashType & 0x1f) === 0x01;
 
 /**
  * True when the output is `OP_RETURN` followed only by data pushes and one push is exactly `text`. Other pushes are
@@ -105,8 +115,9 @@ export function carriesText(lockingBytecode: Uint8Array, text: Uint8Array): bool
 
 /**
  * Checks a transaction proof for `address` and `npub`: the transaction hashes to `txid`, at least one input spends a
- * P2PKH output of the address and the whole transaction passes the BCH virtual machine with the outputs it spends,
- * and one `OP_RETURN` output pushes the verification text for npub as one whole push (`carriesText`).
+ * P2PKH output of the address with a signature over every output (`signsEveryOutput`), the whole transaction passes
+ * the BCH virtual machine with the outputs it spends, and one `OP_RETURN` output pushes the verification text for npub
+ * as one whole push (`carriesText`).
  */
 export function checkTxProof(txid: string, address: P2pkhAddress, npub: string, evidence: TxEvidence): TxCheck {
   if (!TXID.test(txid)) return { ok: false, step: 'tx_found', code: 'tx_not_found', reason: `${txid} is not a transaction id` };
@@ -126,13 +137,17 @@ export function checkTxProof(txid: string, address: P2pkhAddress, npub: string, 
   const expectedLock = new Uint8Array([0x76, 0xa9, 0x14, ...address.payload, 0x88, 0xac]);
   let publicKey: Uint8Array | null = null;
   tx.inputs.forEach((input, i) => {
-    const key = unlockingPublicKey(input.unlockingBytecode);
+    const unlock = unlockingKey(input.unlockingBytecode);
     const spent = sourceOutputs[i];
-    if (!publicKey && key && spent && sameBytes(spent.lockingBytecode, expectedLock) && keyControlsPayload(key, address.payload)) publicKey = key;
+    if (!publicKey && unlock && signsEveryOutput(unlock.hashType) && spent && sameBytes(spent.lockingBytecode, expectedLock) && keyControlsPayload(unlock.publicKey, address.payload)) {
+      publicKey = unlock.publicKey;
+    }
   });
   const vmResult = createVirtualMachineBCH(true).verify({ transaction: tx, sourceOutputs });
   if (!publicKey || vmResult !== true) {
-    const why = !publicKey ? `no input spends from ${address.address}` : `the transaction does not pass the BCH virtual machine: ${String(vmResult)}`;
+    const why = !publicKey
+      ? `no input spends from ${address.address} with a signature over every output`
+      : `the transaction does not pass the BCH virtual machine: ${String(vmResult)}`;
     return { ok: false, step: 'address_match', code: 'tx_no_input_from_address', reason: why };
   }
   const text = utf8ToBin(verificationText(npub));

@@ -2,7 +2,18 @@
  * Shared test kit for on-chain proofs: a proof transaction signed with the public test phrase, and a fake chain server
  * holding given transactions. Nothing is sent anywhere.
  */
-import { binToHex, cashAddressToLockingBytecode, encodeTransaction, hexToBin } from '@bitauth/libauth';
+import {
+  binToHex,
+  cashAddressToLockingBytecode,
+  decodeTransaction,
+  encodeDataPush,
+  encodeTransaction,
+  generateSigningSerializationBCH,
+  hash256,
+  hexToBin,
+  secp256k1,
+  type CompilationContextBCH,
+} from '@bitauth/libauth';
 import { buildAnchorTransaction, txidOf } from '../src/core/anchor.js';
 import type { ChainServer } from '../src/core/chain-quorum.js';
 import { proofOutput, type TxEvidence } from '../src/core/tx-proof.js';
@@ -24,6 +35,26 @@ export function proofTx(npub: string, output: Uint8Array = proofOutput(npub), fr
   unsigned.transaction.outputs[0] = { lockingBytecode: output, valueSatoshis: 0n };
   const signed = signP2pkh(unsigned.transaction, unsigned.sourceOutputs, from.bchPrivateKey);
   return { txid: txidOf(signed), evidence: { raw: binToHex(signed), sources: { [fundingId]: binToHex(funding) } } };
+}
+
+/**
+ * The proof from `proofTx`, signed again with another signature hash type (wallets sign SIGHASH_ALL; a proof signed
+ * with NONE or SINGLE leaves its OP_RETURN unsigned). The same funding output, so only the signature differs.
+ */
+export function proofTxWithHashType(npub: string, hashType: number) {
+  const base = proofTx(npub);
+  const tx = decodeTransaction(hexToBin(base.evidence.raw));
+  const funding = decodeTransaction(hexToBin(Object.values(base.evidence.sources)[0] ?? ''));
+  if (typeof tx === 'string' || typeof funding === 'string') throw new Error('proof kit: undecodable transaction');
+  const spent = funding.outputs[0]!;
+  const context = { inputIndex: 0, sourceOutputs: [spent], transaction: tx } as unknown as CompilationContextBCH;
+  const digest = hash256(generateSigningSerializationBCH(context, { coveredBytecode: spent.lockingBytecode, signingSerializationType: Uint8Array.of(hashType) }));
+  const schnorr = secp256k1.signMessageHashSchnorr(keys.bchPrivateKey, digest);
+  const publicKey = secp256k1.derivePublicKeyCompressed(keys.bchPrivateKey);
+  if (typeof schnorr === 'string' || typeof publicKey === 'string') throw new Error('proof kit: signing failed');
+  const unlocking = Uint8Array.from([...encodeDataPush(Uint8Array.from([...schnorr, hashType])), ...encodeDataPush(publicKey)]);
+  const raw = encodeTransaction({ ...tx, inputs: [{ ...tx.inputs[0]!, unlockingBytecode: unlocking }] });
+  return { txid: txidOf(raw), evidence: { raw: binToHex(raw), sources: base.evidence.sources } };
 }
 
 const NOT_FOUND = 'daemon error: No such mempool or blockchain transaction.';
