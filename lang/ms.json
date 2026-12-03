@@ -675,5 +675,11 @@
     "sub": "{seconds} saat, dirakam pada laman hidup ini. Tiada apa-apa diterbitkan untuknya.",
     "note": "Video ini tiada bunyi. Kapsyen ialah sebahagian daripada gambar.",
     "download": "Muat turun video (MP4)"
+  },
+  "meta": {
+    "title": "Tambat",
+    "ogTitle": "Tambat: buktikan satu orang memegang dompet Bitcoin Cash dan kunci Nostr",
+    "description": "Pautkan alamat Bitcoin Cash kepada kunci Nostr dengan NIP-39 dan biar sesiapa sahaja mengesahkannya.",
+    "imageAlt": "Tanda Tambat, dua gelang bertaut, di sebelah ayat: Buktikan satu orang memegang dompet Bitcoin Cash dan kunci Nostr."
   }
 }

@@ -66,6 +66,23 @@
       "ms"
     ]
   },
+  "share": {
+    "siteName": "Tambat",
+    "image": "/og.png",
+    "imageWidth": 1200,
+    "imageHeight": 630,
+    "imageMaxKb": 300,
+    "twitterCard": "summary_large_image",
+    "favicon": "/favicon.png",
+    "faviconSize": 64,
+    "faviconIco": "/favicon.ico",
+    "appleTouchIcon": "/apple-touch-icon.png",
+    "appleTouchIconSize": 180,
+    "ogLocales": {
+      "en": "en_US",
+      "ms": "ms_MY"
+    }
+  },
   "banner": {
     "deckUrl": "https://tambat.sasateguh.com/deck.pdf",
     "repoUrl": "https://github.com/aimanmalib/tambat",

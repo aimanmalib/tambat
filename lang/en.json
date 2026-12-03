@@ -675,5 +675,11 @@
     "sub": "{seconds} seconds, recorded on this live site. Nothing was published for it.",
     "note": "The video has no sound. The captions are part of the picture.",
     "download": "Download the video (MP4)"
+  },
+  "meta": {
+    "title": "Tambat",
+    "ogTitle": "Tambat: prove that one person holds a Bitcoin Cash wallet and a Nostr key",
+    "description": "Link a Bitcoin Cash address to a Nostr key with NIP-39 and let anyone verify it.",
+    "imageAlt": "The Tambat mark, two linked rings, beside the line: Prove that one person holds a Bitcoin Cash wallet and a Nostr key."
   }
 }
