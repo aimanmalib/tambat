@@ -12,6 +12,7 @@ import {
   type Commitment,
 } from '../src/core/anchor.js';
 import { signP2pkh } from './anchor-wallet.js';
+import { resignWithHashType } from './tx-proof-kit.js';
 import { keys, other, vectors } from './helpers.js';
 
 const payload = { pubkey: keys.nostrPubkey, eventId: vectors.bindingEvent.id };
@@ -51,6 +52,20 @@ describe('commitment transaction', () => {
     // Same payload, but signed and spent by another key: anyone can write the bytes, only the address key can spend.
     expect(commitmentFromTransaction(signedBy(other.bchPrivateKey, other.address), keys.address)).toBe('not_from_address');
     expect(commitmentFromTransaction(hexToBin('00'), keys.address)).toBe('not_transaction');
+  });
+
+  it('rejects a commitment or a revocation whose input from the address does not sign every output (NONE, SINGLE)', () => {
+    for (const p of [payload, { ...payload, action: 'revoke' as const }]) {
+      const unsigned = buildAnchorTransaction(keys.address, [utxo], p);
+      const signed = signP2pkh(unsigned.transaction, unsigned.sourceOutputs, keys.bchPrivateKey);
+      const spent = unsigned.sourceOutputs[0]!;
+      for (const t of [0x42, 0x43, 0x62, 0xc2]) {
+        expect(commitmentFromTransaction(resignWithHashType(signed, spent, keys.bchPrivateKey, t), keys.address), `0x${t.toString(16)}`).toBe('not_from_address');
+      }
+      for (const t of [0x41, 0x61, 0xc1]) {
+        expect(commitmentFromTransaction(resignWithHashType(signed, spent, keys.bchPrivateKey, t), keys.address), `0x${t.toString(16)}`).toEqual(p);
+      }
+    }
   });
 
   it('reports a transaction from the address without a payload', () => {

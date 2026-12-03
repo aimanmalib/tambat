@@ -20,7 +20,7 @@ key holder never agreed to.
 ## Decision
 
 The input that proves control of the address must sign every output: its hash type's base type is `SIGHASH_ALL`
-(`signsEveryOutput` in `src/core/tx-proof.ts`). `ANYONECANPAY` and `UTXOS` are allowed, since they only change which
+(`signsEveryOutput` in `src/core/sighash.ts`). `ANYONECANPAY` and `UTXOS` are allowed, since they only change which
 inputs are signed. `SINGLE` is refused even when the OP_RETURN is at the input's index: wallets sign `SIGHASH_ALL`, and
 one rule is easier to check by hand than a rule about output positions. Any other input fails `address_match` with
 `tx_no_input_from_address`, the same code and text as an input that does not spend from the address, because without a
@@ -33,4 +33,9 @@ signature over the OP_RETURN it proves nothing.
 - `tests/tx-proof-interop.test.ts` signs the same proof with `NONE` and `SINGLE` (and with the `ANYONECANPAY` and
   `UTXOS` flags) and checks that the virtual machine accepts all of them while `checkTxProof` only accepts `SIGHASH_ALL`
   types.
-- Undo: drop the `signsEveryOutput` condition in `checkTxProof`.
+- The same rule applies to anchor commitments and revocations (`commitmentFromTransaction` in `src/core/anchor.ts`; SPEC
+  "Valid when", item 2), since their OP_RETURN payload is what the chain is trusted to say: a `NONE` signature from the
+  address could otherwise be reused for a revocation or a conflicting commitment, which Pay then refuses (added the same
+  day after a second review; `tests/anchor.test.ts` checks both payload types).
+- The NIP-39 `bch` draft (`docs/NIP-39-bch.md`) states the rule for other clients.
+- Undo: drop the `signsEveryOutput` condition in `checkTxProof` and in `commitmentFromTransaction`.

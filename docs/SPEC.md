@@ -393,8 +393,9 @@ of bitcoincash.org (`etc/protocols.csv`) and is not taken there.
 **Valid when** all of these hold:
 
 1. the transaction is confirmed in a block;
-2. one input is P2PKH and HASH160 of its public key equals the payload of the address (the network already checked that
-   key's signature when it accepted the block);
+2. one input is P2PKH, HASH160 of its public key equals the payload of the address (the network already checked that
+   key's signature when it accepted the block), and its signature signs every output (hash type `SIGHASH_ALL`, with or
+   without `ANYONECANPAY` and `UTXOS`), so the payload is covered by it ([ADR 0027](decisions/0027-tx-proof-signs-every-output.md));
 3. the Nostr key in the payload is the author of the newest kind 10011 event that still claims the address (section 5).
 
 "Bound since" is the time of the earliest block holding a valid anchor for the pair. If the event id in the payload is no

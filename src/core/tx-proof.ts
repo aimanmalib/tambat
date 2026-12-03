@@ -22,6 +22,9 @@ import type { ChainSource } from './anchor-chain.js';
 import { readQuorum, type ChainServer, type Tally } from './chain-quorum.js';
 import { keyControlsPayload, type P2pkhAddress } from './cashaddr.js';
 import { verificationText } from './nostr.js';
+import { signsEveryOutput } from './sighash.js';
+
+export { signsEveryOutput };
 
 /** Prefix of a proof value that names a transaction instead of carrying a signature. */
 export const TX_PROOF_PREFIX = 'tx:';
@@ -94,13 +97,6 @@ function unlockingKey(unlocking: Uint8Array): { publicKey: Uint8Array; hashType:
   if (unlocking.length !== at + 1 + keyLength) return null;
   return { publicKey: unlocking.slice(at + 1), hashType: unlocking[sigLength] ?? 0 };
 }
-
-/**
- * True when a signature with this hash type covers every output: base type SIGHASH_ALL. The ANYONECANPAY and UTXOS
- * flags only change which inputs are covered. With NONE or SINGLE the OP_RETURN is not signed, so anyone holding the
- * signature could put another npub's text there and the transaction would still pass the virtual machine.
- */
-export const signsEveryOutput = (hashType: number): boolean => (hashType & 0x1f) === 0x01;
 
 /**
  * True when the output is `OP_RETURN` followed only by data pushes and one push is exactly `text`. Other pushes are

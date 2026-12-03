@@ -22,6 +22,7 @@ import {
 } from '@bitauth/libauth';
 import { config } from '../config.js';
 import { parseP2pkhAddress } from './cashaddr.js';
+import { signsEveryOutput } from './sighash.js';
 
 const OP_RETURN = 0x6a;
 const HEX32 = /^[0-9a-f]{64}$/;
@@ -74,18 +75,24 @@ export function decodeAnchorScript(script: Uint8Array, prefix: string = config.a
   return type === config.anchor.revokeVersion ? { ...payload, action: 'revoke' } : payload;
 }
 
-/** Public key pushed by a P2PKH unlocking bytecode (<signature> <public key>), if the input has that shape. */
-function p2pkhInputKey(input: Input): Uint8Array | undefined {
+/**
+ * Public key pushed by a P2PKH unlocking bytecode (<signature> <public key>) and the signature's hash type (its last
+ * byte), if the input has that shape.
+ */
+function p2pkhInputSigner(input: Input): { key: Uint8Array; hashType: number } | undefined {
   const pushes = decodeAuthenticationInstructions(input.unlockingBytecode);
   if (pushes.length !== 2) return undefined;
+  const signature = pushes[0] && 'data' in pushes[0] ? pushes[0].data : undefined;
   const key = pushes[1] && 'data' in pushes[1] ? pushes[1].data : undefined;
-  return key && (key.length === 33 || key.length === 65) ? key : undefined;
+  if (!signature || signature.length < 2 || !key || (key.length !== 33 && key.length !== 65)) return undefined;
+  return { key, hashType: signature[signature.length - 1]! };
 }
 
 /**
  * Checks that a transaction is a commitment made from `address`: it carries the payload and at least one P2PKH input
- * spends with the key behind the address (HASH160 of the input's public key equals the address payload). A confirmed
- * transaction proves that key signed it, because the network checked the signature.
+ * spends with the key behind the address (HASH160 of the input's public key equals the address payload) and signs every
+ * output (`signsEveryOutput`, so the payload is covered by that signature). A confirmed transaction proves that key
+ * signed it, because the network checked the signature.
  */
 export function commitmentFromTransaction(tx: TransactionCommon | Uint8Array, address: string): AnchorPayload | AnchorProblem {
   const decoded = tx instanceof Uint8Array ? decodeTransaction(tx) : tx;
@@ -103,8 +110,8 @@ export function commitmentFromTransaction(tx: TransactionCommon | Uint8Array, ad
   }
   if (typeof payload === 'string') return payload;
   const fromAddress = decoded.inputs.some((input) => {
-    const key = p2pkhInputKey(input);
-    return key !== undefined && binToHex(hash160(key)) === binToHex(parsed.payload);
+    const signer = p2pkhInputSigner(input);
+    return signer !== undefined && signsEveryOutput(signer.hashType) && binToHex(hash160(signer.key)) === binToHex(parsed.payload);
   });
   return fromAddress ? payload : 'not_from_address';
 }

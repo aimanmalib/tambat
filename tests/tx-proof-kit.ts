@@ -13,6 +13,7 @@ import {
   hexToBin,
   secp256k1,
   type CompilationContextBCH,
+  type Output,
 } from '@bitauth/libauth';
 import { buildAnchorTransaction, txidOf } from '../src/core/anchor.js';
 import type { ChainServer } from '../src/core/chain-quorum.js';
@@ -38,22 +39,27 @@ export function proofTx(npub: string, output: Uint8Array = proofOutput(npub), fr
 }
 
 /**
- * The proof from `proofTx`, signed again with another signature hash type (wallets sign SIGHASH_ALL; a proof signed
- * with NONE or SINGLE leaves its OP_RETURN unsigned). The same funding output, so only the signature differs.
+ * A one-input transaction signed again for `privateKey` with signature hash type `hashType`, over the output it spends.
+ * Wallets sign SIGHASH_ALL; with NONE or SINGLE the OP_RETURN is left unsigned, which is what the tests check against.
  */
-export function proofTxWithHashType(npub: string, hashType: number) {
-  const base = proofTx(npub);
-  const tx = decodeTransaction(hexToBin(base.evidence.raw));
-  const funding = decodeTransaction(hexToBin(Object.values(base.evidence.sources)[0] ?? ''));
-  if (typeof tx === 'string' || typeof funding === 'string') throw new Error('proof kit: undecodable transaction');
-  const spent = funding.outputs[0]!;
+export function resignWithHashType(raw: Uint8Array, spent: Output, privateKey: Uint8Array, hashType: number): Uint8Array {
+  const tx = decodeTransaction(raw);
+  if (typeof tx === 'string') throw new Error(tx);
   const context = { inputIndex: 0, sourceOutputs: [spent], transaction: tx } as unknown as CompilationContextBCH;
   const digest = hash256(generateSigningSerializationBCH(context, { coveredBytecode: spent.lockingBytecode, signingSerializationType: Uint8Array.of(hashType) }));
-  const schnorr = secp256k1.signMessageHashSchnorr(keys.bchPrivateKey, digest);
-  const publicKey = secp256k1.derivePublicKeyCompressed(keys.bchPrivateKey);
+  const schnorr = secp256k1.signMessageHashSchnorr(privateKey, digest);
+  const publicKey = secp256k1.derivePublicKeyCompressed(privateKey);
   if (typeof schnorr === 'string' || typeof publicKey === 'string') throw new Error('proof kit: signing failed');
   const unlocking = Uint8Array.from([...encodeDataPush(Uint8Array.from([...schnorr, hashType])), ...encodeDataPush(publicKey)]);
-  const raw = encodeTransaction({ ...tx, inputs: [{ ...tx.inputs[0]!, unlockingBytecode: unlocking }] });
+  return encodeTransaction({ ...tx, inputs: [{ ...tx.inputs[0]!, unlockingBytecode: unlocking }] });
+}
+
+/** The proof from `proofTx` signed again with another hash type: the same funding output, so only the signature differs. */
+export function proofTxWithHashType(npub: string, hashType: number) {
+  const base = proofTx(npub);
+  const funding = decodeTransaction(hexToBin(Object.values(base.evidence.sources)[0] ?? ''));
+  if (typeof funding === 'string') throw new Error(funding);
+  const raw = resignWithHashType(hexToBin(base.evidence.raw), funding.outputs[0]!, keys.bchPrivateKey, hashType);
   return { txid: txidOf(raw), evidence: { raw: binToHex(raw), sources: base.evidence.sources } };
 }
 

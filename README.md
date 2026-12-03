@@ -331,7 +331,7 @@ site. Open it at https://tambat.sasateguh.com/verify/ or download it from there.
 SHA-256 of `tambat-verify.html` built from this commit:
 
 ```
-7745e92d2aec0ac7b07b654c36518fda45ea603bb98f9dfaf4d41e27a8244e51  tambat-verify.html
+4d6c21427e227a6a698126352c5c3730f991de0aaa79c64488d2ecc58bcce039  tambat-verify.html
 ```
 
 To check a copy, rebuild it and compare: `npm ci && npm run build:verifier` prints the hash of `dist-verifier/tambat-verify.html`;

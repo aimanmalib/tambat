@@ -55,7 +55,9 @@ A wallet that can sign a transaction but not a message may put `tx:<txid>` in pl
 the claimed P2PKH address and has an `OP_RETURN` output, made of data pushes only, in which one push is exactly the signed
 text. Other pushes are allowed, so a client may put its own protocol tag first. A client checks that the transaction it reads
 hashes to `txid`, that an input spends from the address and the transaction passes the BCH virtual machine with the outputs
-it spends, and that the output carries the text for this `pubkey` (steps `tx_found`, `address_match`, `tx_text`). A client
+it spends, that this input's signature signs every output (hash type `SIGHASH_ALL`: its last byte is `41`, `61` or `c1`;
+with `NONE` or `SINGLE` the `OP_RETURN` may not be covered, so anyone holding the signature could change the text), and that
+the output carries the text for this `pubkey` (steps `tx_found`, `address_match`, `tx_text`). A client
 that cannot read the chain must treat the claim as not verified.
 
 ## Write form
