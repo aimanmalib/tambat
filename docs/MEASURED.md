@@ -2,6 +2,25 @@
 
 Facts measured on a real run, failures included. Newest first.
 
+## Proof transactions sign every output
+
+2026-12-03, after the rule of ADR 0027 (the input from the address must sign every output) was applied to on-chain
+proofs, anchors and revocations. The demo key's binding and the tx-proof bindings of other clients from
+[Interoperability](#interoperability) were read again from the relays and verified with the code at `404db98`, the
+deployed version. Every proof transaction has one input, signed with hash type `0x61` (`SIGHASH_ALL` with `FORKID` and
+`UTXOS`), so each binding verifies as before. The Paytaca anchor in `e2e/paytaca-anchor.json` (transaction
+`a3cf6e76c990b851d2de0381d547eb9cde043454b4420bdde8270f7a69b74263`) also signs its one input with `0x61`, so it still
+counts. The binding `f156ff149bfafedb9b2caa08c9cb2af2847c7d6369f9d84c2990f71a106181f9` from Interoperability is no longer
+on the relays. A proof, anchor or revocation signed with `NONE` or `SINGLE` is refused (`tests/tx-proof-interop.test.ts`,
+`tests/anchor.test.ts`); none was found on the relays.
+
+| UTC | event id | proof transaction | input hash type | result |
+| --- | --- | --- | --- | --- |
+| 08:19:05 | `c1679cf68bb5ca336b5ddef4c66fd002f3847d92697652b897bcd105ee5be9f5` | `c5e9726c95bc325867fe88f9a0a1577fdd645545160d42b59309f63a2dc23c01` | `0x61` | verified |
+| 08:19:05 | `184c2356d93c844da236e7b9d4916aabd89e85a2b88c76d2043d2ad494a4a3ba` | `1f765b727ee92b10c4c9d2d08439126c5e33bd53634e53dd6dfacd818b00895f`, `cb153244fb413c21d63cec425842471d77935de5d683984970bbaec703520059` | `0x61`, `0x61` | verified |
+| 08:19:05 | `8b7e74daf64f2f023dfc1176f6d55d7876613867631fc1eda201be574b9c9d2b` | `e9137c1cc301a5e7179c3eafa48adb1fe460069f7ce53141a0a249c702345dd3` | `0x61` | verified |
+| 08:19:05 | `f82b89248e61b4c48d42b0606e68f98fd81a7a2785ade9042b4c9f74d7fe33be` | `09ec433b14b5227762bb01410eda847dcd039703eec47634dcd5cadc0eedb4d3` | `0x61` | verified |
+
 ## Attestation
 
 Attestations (SPEC "Attestations"), 2026-11-18. The second demo Nostr key ran `tambat attest` on the main demo identity. The

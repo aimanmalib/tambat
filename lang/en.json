@@ -203,7 +203,7 @@
       "recovery_cycle": "{npub} in turn claims to recover from this key, so neither recovery is accepted.",
       "tx_not_found": "The chain servers do not have transaction {txid}.",
       "tx_id_mismatch": "The transaction the chain returned does not match its id {txid}.",
-      "tx_no_input_from_address": "The transaction does not spend from {address} with a valid signature.",
+      "tx_no_input_from_address": "The transaction does not spend from {address} with a valid signature over every output.",
       "tx_text_mismatch": "No output of the transaction carries the verification text for {npub}.",
       "chain_unreadable": "Not checked: the chain servers could not be read or did not agree, so this proof does not pass."
     },

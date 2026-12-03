@@ -155,9 +155,10 @@ By hand, with any block explorer:
 
 1. Open the transaction `<txid>` from the tag. Its id is the double SHA-256 of the raw transaction, so a confirmed
    transaction cannot be swapped for another.
-2. One input spends from the claimed address (explorers show the input address).
-3. One output is `OP_RETURN` with a single push. Decode its hex as UTF-8: it must equal the output of
-   `npx tsx bin/tambat.ts text <npub of the event author>`, byte for byte.
+2. One input spends from the claimed address (explorers show the input address), and the last byte of its signature is a
+   `SIGHASH_ALL` type (`41`, `61` or `c1`), as above.
+3. One output is `OP_RETURN` with data pushes only. Decode the pushes' hex as UTF-8: one of them must equal the output of
+   `npx tsx bin/tambat.ts text <npub of the event author>`, byte for byte (other pushes, such as a protocol tag, are allowed).
 
 The CLI also runs the whole transaction through the BCH virtual machine (libauth), which an explorer's address label does
 not prove on its own.

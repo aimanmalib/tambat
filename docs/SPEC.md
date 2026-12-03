@@ -90,8 +90,8 @@ Any client that follows NIP-39 can write a binding a Tambat verifier reads. Besi
   tag must pass. Tags for two different addresses stay two claims.
 - **`msg:<base64>`**: a signed message with a `msg:` marker in front. The marker is dropped before the signature is read.
 - **`tx:<txid>`**: an on-chain proof instead of a signed message, for wallets that can sign a transaction but not a message.
-  The address owner sends a transaction that spends from the claimed P2PKH address and has an `OP_RETURN` output of data
-  pushes only, one of which is exactly the verification text for the author's npub (section 2; `carriesText` in
+  The address owner sends a transaction that spends from the claimed P2PKH address with a signature over every output
+  (`SIGHASH_ALL`, ADR 0027) and has an `OP_RETURN` output of data pushes only, one of which is exactly the verification text for the author's npub (section 2; `carriesText` in
   `src/core/tx-proof.ts`). Other pushes are allowed, so a client may put a protocol tag before the text. The output Tambat
   writes is `OP_RETURN <text>` (`proofOutput`); for a 63-character npub the text is 120 bytes, so it starts `6a4c78`.
 

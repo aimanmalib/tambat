@@ -1,6 +1,6 @@
 # 0027: An on-chain proof's input must sign every output
 
-Status: accepted. Tightens [0021](0021-tx-proof.md).
+Status: accepted. Tightens [0021](0021-tx-proof.md), [0008](0008-optional-bch-anchor.md) and [0013](0013-revoke-by-transaction.md).
 
 ## Context
 

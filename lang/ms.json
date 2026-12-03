@@ -203,7 +203,7 @@
       "recovery_cycle": "{npub} pula mendakwa memulihkan daripada kunci ini, jadi kedua-dua pemulihan ditolak.",
       "tx_not_found": "Pelayan rantaian tiada transaksi {txid}.",
       "tx_id_mismatch": "Transaksi yang dipulangkan rantaian tidak sepadan dengan id {txid}.",
-      "tx_no_input_from_address": "Transaksi tidak membelanjakan dari {address} dengan tandatangan yang sah.",
+      "tx_no_input_from_address": "Transaksi tidak membelanjakan dari {address} dengan tandatangan sah yang meliputi setiap output.",
       "tx_text_mismatch": "Tiada output transaksi yang membawa teks pengesahan untuk {npub}.",
       "chain_unreadable": "Tidak disemak: pelayan rantaian tidak dapat dibaca atau tidak sepakat, jadi bukti ini tidak lulus."
     },

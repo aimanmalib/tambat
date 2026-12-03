@@ -1,6 +1,6 @@
 # 0021: Read bindings that other NIP-39 clients write, including on-chain proofs
 
-Status: accepted
+Status: accepted. Tightened by [0027](0027-tx-proof-signs-every-output.md): the input from the address must sign every output.
 
 ## Context
 

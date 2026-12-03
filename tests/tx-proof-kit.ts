@@ -40,7 +40,8 @@ export function proofTx(npub: string, output: Uint8Array = proofOutput(npub), fr
 
 /**
  * A one-input transaction signed again for `privateKey` with signature hash type `hashType`, over the output it spends.
- * Wallets sign SIGHASH_ALL; with NONE or SINGLE the OP_RETURN is left unsigned, which is what the tests check against.
+ * Wallets sign `SIGHASH_ALL`. `NONE` leaves the OP_RETURN unsigned; `SINGLE` signs only the output at the input's index,
+ * which in these one-input transactions is the OP_RETURN, and is refused anyway (ADR 0027). The tests check both.
  */
 export function resignWithHashType(raw: Uint8Array, spent: Output, privateKey: Uint8Array, hashType: number): Uint8Array {
   const tx = decodeTransaction(raw);

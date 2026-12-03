@@ -14,9 +14,12 @@ Notes for anyone (person or coding agent) working in this repository.
 
 ## Rules
 
-- Everything tracked is in English. Malay appears only in `lang/ms.json`.
+- Everything tracked is in English, except the Malay UI text in `lang/ms.json` (the same keys and meaning as
+  `lang/en.json`) and `README.ms.md`, a Malay summary of `README.md`.
 - Keys stay with the user. No private key is sent to the server, logged, or committed.
-- No BCH transactions are built or broadcast. Paying an identity is a BIP21 URI that the user's wallet handles.
+- The server holds no keys and never builds, signs or sends a BCH transaction. The browser builds anchor, revocation and
+  on-chain proof transactions for the user's wallet to sign, checks them and sends them (`web/keys/`); the demo-key scripts
+  in `scripts/` build, sign and send with the demo keys. Paying an identity is a BIP21 URI that the user's wallet handles.
 - Small modules (aim for 300 lines or fewer). Record a decision as an ADR when the plan leaves it open.
 - Small commits, plain English messages, no history rewrites.
 

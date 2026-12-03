@@ -304,6 +304,7 @@ What a verified binding proves: when the event was signed, whoever signed it hel
 |---|---|
 | Someone claims your address for their npub | They cannot make a signature that recovers to your key over the text for their npub. |
 | Someone copies your signature into their own event | The text is built from the event author, so the signature recovers a different key (`address_match` fails). |
+| Someone reuses a signature your key made with `SIGHASH_NONE` or `SINGLE` to carry their own `OP_RETURN` (an on-chain proof for their npub, an anchor or a revocation) | The input from the address must sign every output (`SIGHASH_ALL`), so such a signature proves nothing (ADR 0027). |
 | A relay edits or forges an event | `event_id` and `nostr_sig` fail. |
 | A relay hides the newest event (for example a revocation) | Ask several relays; `newest` uses every result. A relay can only withhold, not forge, so one honest relay is enough. |
 | A relay serves an old event after a revocation | Look-up by address re-reads the author's newest event and drops the author when it no longer claims the address. |
@@ -316,9 +317,8 @@ What a verified binding proves: when the event was signed, whoever signed it hel
 | Injected script or style in the web app | The pages send `script-src 'self'` and `style-src 'self'` with no `'unsafe-inline'`; every page is loaded in Chromium and WebKit and any policy violation fails the test (`e2e/csp.spec.ts`, and against the deployed site in `e2e/live.spec.ts`). |
 | A compromised demo server | It cannot change what a verifier sees: the browser, the CLI and any other client verify relay data themselves. It could lie in its own sessions only. |
 
-Not covered: a stolen key (the thief can publish a new binding; see known limits), a person who controls both keys on purpose
-for someone else, and relays that all withhold an event. The sign-in server keeps nonces and sessions in memory; a restart signs
-everyone out.
+Not covered: a stolen key (see known limits), a person who controls both keys on purpose for someone else, and relays that all
+withhold an event. The sign-in server keeps nonces and sessions in memory; a restart signs everyone out.
 
 ## One-file verifier
 
@@ -331,7 +331,7 @@ site. Open it at https://tambat.sasateguh.com/verify/ or download it from there.
 SHA-256 of `tambat-verify.html` built from this commit:
 
 ```
-4d6c21427e227a6a698126352c5c3730f991de0aaa79c64488d2ecc58bcce039  tambat-verify.html
+b91ffb26b8c0453a094c65a7aa7a779fe213452d114a5af131e37659914986ca  tambat-verify.html
 ```
 
 To check a copy, rebuild it and compare: `npm ci && npm run build:verifier` prints the hash of `dist-verifier/tambat-verify.html`;

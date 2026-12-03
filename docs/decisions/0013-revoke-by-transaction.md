@@ -1,6 +1,6 @@
 # 0013: Revoke by transaction, and the chain wins over relays
 
-Status: accepted
+Status: accepted. Tightened by [0027](0027-tx-proof-signs-every-output.md): the input from the address must sign every output.
 
 ## Context
 
