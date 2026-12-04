@@ -60,7 +60,12 @@ describe('one-file key sweep build', () => {
     const refused = runAlone(['--key', keyFile, '--to', to, '--from', other, '--dry-run']);
     expect(refused.status).toBe(3);
     expect(refused.stdout).toBe('');
-    expect(refused.stderr).toBe(`refused: the key does not control the --from address; it controls ${own}\n`);
-    for (const word of phrase.split(' ')) expect(refused.stderr).not.toMatch(new RegExp(`\\b${word}\\b`));
+    const fixed = 'refused: the key does not control the --from address; it controls';
+    expect(refused.stderr).toBe(`${fixed} ${own}\n`);
+    // Some BIP39 words ("address", "control") are also words of the fixed message: only the rest can leak.
+    const fixedWords = new Set(fixed.match(/[a-z]+/g));
+    for (const word of phrase.split(' ').filter((w) => !fixedWords.has(w))) {
+      expect(refused.stderr).not.toMatch(new RegExp(`\\b${word}\\b`));
+    }
   }, 60_000);
 });
