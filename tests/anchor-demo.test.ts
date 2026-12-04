@@ -1,12 +1,12 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeTransaction, hexToBin } from '@bitauth/libauth';
 import { config } from '../src/config.js';
 import { buildAnchorTransaction, commitmentFromTransaction, txidOf } from '../src/core/anchor.js';
 import { scripthashOf, type ChainSource } from '../src/core/anchor-chain.js';
-import { budgetRefusal, outputProblem, planAnchor, readLedger, sendAnchor, type AnchorPlan, type Ledger } from '../scripts/anchor-demo.js';
+import { budgetRefusal, main, outputProblem, planAnchor, readLedger, sendAnchor, type AnchorPlan, type Ledger } from '../scripts/anchor-demo.js';
 import { signP2pkh, hexOf } from './anchor-wallet.js';
 import { fakeSource, type FakeChain } from './fake-fulcrum.js';
 import { keys, other, vectors } from './helpers.js';
@@ -151,5 +151,63 @@ describe('sending', () => {
     const liar = sending(funded(), () => 'ef'.repeat(32));
     await expect(sendAnchor(plan, liar.source, ledgerFile)).rejects.toThrow(/reported txid/);
     expect(readLedger(ledgerFile).transactions).toHaveLength(1);
+  });
+});
+
+/**
+ * The live switch (docs/decisions/0029-live-switch.md). Every call passes TAMBAT_DEMO_KEYS pointing at a file that does
+ * not exist in a fresh temporary folder: a refusal proves no key was read, and a call that gets past the switch fails on
+ * the missing file before any relay or chain server is reached.
+ */
+describe('anchor demo live switch', () => {
+  const DRY = 'refused: TAMBAT_ANCHOR_KERING is set, so no key is read and nothing is sent';
+  const LIVE = 'refused: a live anchor needs TAMBAT_ANCHOR_HIDUP=1; no key was read (use the dry run to see the plan)';
+  let missing: string;
+  beforeEach(() => {
+    missing = join(dir, 'absent', 'demo-keys.json');
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+  const errors = () => vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const logs = () => vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+  it('the test run itself refuses a broadcast with the default environment', async () => {
+    vi.stubEnv('TAMBAT_DEMO_KEYS', missing);
+    const err = errors();
+    const out = logs();
+    expect(process.env.TAMBAT_ANCHOR_KERING).toBe('1');
+    expect(await main(true)).toBe(3);
+    expect(err.mock.calls).toEqual([[DRY]]);
+    expect(out).not.toHaveBeenCalled();
+  });
+
+  it('the dry switch refuses the dry run too, without opening the key file', async () => {
+    const err = errors();
+    expect(await main(false, { TAMBAT_ANCHOR_KERING: '1', TAMBAT_DEMO_KEYS: missing })).toBe(3);
+    expect(await main(true, { TAMBAT_ANCHOR_KERING: '1', TAMBAT_ANCHOR_HIDUP: '1', TAMBAT_DEMO_KEYS: missing })).toBe(3);
+    expect(err.mock.calls).toEqual([[DRY], [DRY]]);
+  });
+
+  it('a broadcast without the live switch is refused before the key file is read', async () => {
+    const err = errors();
+    for (const value of [undefined, '', '0', 'true']) {
+      const env = value === undefined ? { TAMBAT_DEMO_KEYS: missing } : { TAMBAT_ANCHOR_HIDUP: value, TAMBAT_DEMO_KEYS: missing };
+      expect(await main(true, env)).toBe(3);
+    }
+    expect(err.mock.calls).toEqual([[LIVE], [LIVE], [LIVE], [LIVE]]);
+  });
+
+  it('a broadcast with the live switch gets past it and only then reads the key file', async () => {
+    const err = errors();
+    await expect(main(true, { TAMBAT_ANCHOR_HIDUP: '1', TAMBAT_DEMO_KEYS: missing })).rejects.toThrow(/ENOENT/);
+    expect(err).not.toHaveBeenCalled();
+  });
+
+  it('the dry run needs no live switch: it goes on to read the key file', async () => {
+    const err = errors();
+    await expect(main(false, { TAMBAT_DEMO_KEYS: missing })).rejects.toThrow(/ENOENT/);
+    expect(err).not.toHaveBeenCalled();
   });
 });

@@ -46,7 +46,8 @@ permanent public record, so it cannot be required.
 
 - `scripts/anchor-demo.ts` makes the commitment for the project's own demo binding with the demo key, signing the same
   way a wallet does (`src/core/anchor-sign.ts`, shared with the tests that stand in for a wallet). Without `--broadcast` it
-  only builds, signs, checks and prints.
+  only builds, signs, checks and prints. `--broadcast` also needs `TAMBAT_ANCHOR_HIDUP=1`, checked before the key file
+  is read ([0029](0029-live-switch.md)).
 - Before anything is recorded the signed transaction is decoded again: exactly two outputs, a 0 sat OP_RETURN carrying the
   demo key and the current binding event id, and the change back to the same demo address; every input is a coin of that
   address read from the chain; the fee is at most `anchor.maxFeeSats`.

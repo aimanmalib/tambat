@@ -3,6 +3,7 @@
  * budget (config anchor.demoBudget).
  *   npx tsx scripts/anchor-demo.ts               build and sign the commitment for the demo key's current binding, check it, print it
  *   npx tsx scripts/anchor-demo.ts --broadcast   the same, then record it in the budget ledger and only then send it
+ *                                                (needs TAMBAT_ANCHOR_HIDUP=1; TAMBAT_ANCHOR_KERING set refuses both, exit 3)
  * Outputs are exactly one OP_RETURN (0 sat) and the change back to the same demo address. The ledger entry is written
  * before the transaction is sent, so a crash can never spend more than the ledger shows. Only public values are
  * printed (address, npub, txid, fee); the phrase stays in the key file.
@@ -18,6 +19,7 @@ import { lookupByPubkey } from '../src/core/discover.js';
 import { keysFromPhrase } from '../src/core/paytaca.js';
 import { nodeRelayQuery } from '../src/node/relay.js';
 import { readPhrase } from '../src/node/manage.js';
+import { ANCHOR_SWITCH, switchRefusal } from '../src/node/live-switch.js';
 
 export interface LedgerEntry {
   utc: string;
@@ -120,8 +122,17 @@ export async function sendAnchor(plan: AnchorPlan, chain: ChainSource, ledgerFil
   return reported;
 }
 
-async function main(broadcast: boolean): Promise<number> {
-  const keys = keysFromPhrase(readPhrase(resolve(process.env.TAMBAT_DEMO_KEYS ?? 'state/demo-keys.json')), config.network);
+/**
+ * The command itself. The live switch (docs/decisions/0029-live-switch.md) is checked before the key file is opened:
+ * TAMBAT_ANCHOR_KERING set refuses in both modes, and --broadcast needs TAMBAT_ANCHOR_HIDUP=1. A refusal is exit 3.
+ */
+export async function main(broadcast: boolean, env: Readonly<Record<string, string | undefined>> = process.env): Promise<number> {
+  const refusal = switchRefusal(ANCHOR_SWITCH, broadcast, env);
+  if (refusal) {
+    console.error(refusal);
+    return 3;
+  }
+  const keys = keysFromPhrase(readPhrase(resolve(env.TAMBAT_DEMO_KEYS ?? 'state/demo-keys.json')), config.network);
   const binding = await lookupByPubkey(keys.nostrPubkey, { query: nodeRelayQuery });
   if (!binding?.ok) throw new Error(`no verified binding on the relays for ${keys.npub}`);
   const payload = { pubkey: keys.nostrPubkey, eventId: binding.eventId };
