@@ -17,15 +17,15 @@ const tempDir = () => {
 };
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-/** Runs the bundle from a folder with nothing else in it: no node_modules, no repo, no config file. */
-const runAlone = (argv: string[]) => {
+/** Runs the bundle from a folder with nothing else in it: no node_modules, no repo, no config file, no outside env. */
+const runAlone = (argv: string[], env: Record<string, string> = {}) => {
   const dir = tempDir();
   for (const name of [SWEEP_ENTRY, SWEEP_FILE]) copyFileSync(join(repo, 'dist-sweep', name), join(dir, name));
   return spawnSync(process.execPath, [SWEEP_ENTRY, ...argv], {
     cwd: dir,
     encoding: 'utf8',
     timeout: 30_000,
-    env: { PATH: '/usr/bin:/bin', HOME: dir },
+    env: { PATH: '/usr/bin:/bin', HOME: dir, ...env },
   });
 };
 
@@ -66,6 +66,26 @@ describe('one-file key sweep build', () => {
     const fixedWords = new Set(fixed.match(/[a-z]+/g));
     for (const word of phrase.split(' ').filter((w) => !fixedWords.has(w))) {
       expect(refused.stderr).not.toMatch(new RegExp(`\\b${word}\\b`));
+    }
+  }, 60_000);
+
+  it('runs with Node alone: the live switch decides before the key file is opened', () => {
+    // The key path does not exist: "key file cannot be read" proves the switch let the run through to the key,
+    // and a switch refusal proves the file was never opened.
+    const missing = join(tempDir(), 'missing', 'keys.json');
+    const from = keysFromPhrase(generateBip39Mnemonic(), config.network).address;
+    const to = keysFromPhrase(generateBip39Mnemonic(), config.network).address;
+    const argv = ['--key', missing, '--to', to, '--from', from];
+    const cases: [string[], Record<string, string>, string][] = [
+      [[], {}, 'refused: a live sweep needs TAMBAT_SAPU_HIDUP=1; no key was read (use the dry run to see the plan)\n'],
+      [['--dry-run'], { TAMBAT_SAPU_KERING: '1', TAMBAT_SAPU_HIDUP: '1' }, 'refused: TAMBAT_SAPU_KERING is set, so no key is read and nothing is sent\n'],
+      [[], { TAMBAT_SAPU_KERING: '1', TAMBAT_SAPU_HIDUP: '1' }, 'refused: TAMBAT_SAPU_KERING is set, so no key is read and nothing is sent\n'],
+      [['--cuba'], {}, 'key file cannot be read\n'],
+      [[], { TAMBAT_SAPU_HIDUP: '1' }, 'key file cannot be read\n'],
+    ];
+    for (const [extra, env, stderr] of cases) {
+      const r = runAlone([...argv, ...extra], env);
+      expect([r.status, r.stdout, r.stderr], `${extra.join(' ')} ${JSON.stringify(env)}`).toEqual([3, '', stderr]);
     }
   }, 60_000);
 });

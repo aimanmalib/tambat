@@ -30,7 +30,8 @@ import { fakeSource, type FakeChain, type FakeChainTx } from './fake-fulcrum.js'
 
 /** A fresh phrase none of whose words appears in the sweep's own source text, so the leak check below is exact. */
 function freshPhrase(): string {
-  const source = `${readFileSync(new URL('../scripts/sweep-key.ts', import.meta.url), 'utf8')}${readFileSync(new URL('../src/node/sweep.ts', import.meta.url), 'utf8')}`.toLowerCase();
+  const files = ['../scripts/sweep-key.ts', '../src/node/sweep.ts', '../src/node/live-switch.ts'];
+  const source = files.map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n').toLowerCase();
   const vocabulary = new Set(source.match(/[a-z]+/g));
   for (;;) {
     const phrase = generateBip39Mnemonic();
@@ -79,6 +80,7 @@ interface Run {
   stderr: string;
   sent: string[];
   opened: number;
+  keyReads: number;
 }
 
 const printed: string[] = [];
@@ -92,8 +94,13 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 /** Runs the command against `data`. `reply` stands in for the server's answer to a broadcast. */
-async function run(argv: string[], data: FakeChain, reply: (hex: string) => string = (hex) => txidOf(hexToBin(hex))): Promise<Run> {
-  const result: Run = { rc: -1, stdout: '', stderr: '', sent: [], opened: 0 };
+async function run(
+  argv: string[],
+  data: FakeChain,
+  reply: (hex: string) => string = (hex) => txidOf(hexToBin(hex)),
+  env: Record<string, string> | null = { TAMBAT_SAPU_HIDUP: '1' },
+): Promise<Run> {
+  const result: Run = { rc: -1, stdout: '', stderr: '', sent: [], opened: 0, keyReads: 0 };
   const source: ChainSource = {
     ...fakeSource(data),
     send: async (hex) => {
@@ -106,9 +113,14 @@ async function run(argv: string[], data: FakeChain, reply: (hex: string) => stri
       result.opened += 1;
       return source;
     },
-    readKeyFile,
+    readKeyFile: (file) => {
+      result.keyReads += 1;
+      return readKeyFile(file);
+    },
     out: (t) => (result.stdout += t),
     err: (t) => (result.stderr += `${t}\n`),
+    // null: no env given, so the command reads process.env (where the test config sets the dry switch).
+    ...(env ? { env } : {}),
   });
   printed.push(result.stdout, result.stderr);
   return result;
@@ -287,8 +299,52 @@ describe('sweep a demo key: refusals after reading the coins', () => {
       readKeyFile,
       out: (t) => (result.out += t),
       err: (t) => (result.err += t),
+      env: { TAMBAT_SAPU_HIDUP: '1' },
     });
     printed.push(result.out, result.err);
     expect([rc, result.out, result.err]).toEqual([1, '', 'no chain server answered']);
+  });
+});
+
+describe('sweep a demo key: the live switch, before the key file is read', () => {
+  const live = 'refused: a live sweep needs TAMBAT_SAPU_HIDUP=1; no key was read (use the dry run to see the plan)\n';
+  const dry = 'refused: TAMBAT_SAPU_KERING is set, so no key is read and nothing is sent\n';
+  const data = () => chainOf([funding([plain(5000)], 1)]);
+
+  it('refuses a live run without TAMBAT_SAPU_HIDUP=1, reading no key and opening no chain', async () => {
+    for (const env of [{}, { TAMBAT_SAPU_HIDUP: '' }, { TAMBAT_SAPU_HIDUP: 'true' }, { TAMBAT_SAPU_HIDUP: '0' }]) {
+      const r = await run(args(), data(), undefined, env);
+      expect([r.rc, r.stdout, r.stderr]).toEqual([3, '', live]);
+      expect([r.keyReads, r.opened, r.sent.length]).toEqual([0, 0, 0]);
+    }
+  });
+
+  it('refuses every mode while TAMBAT_SAPU_KERING is set, even with TAMBAT_SAPU_HIDUP=1', async () => {
+    for (const extra of [[], ['--dry-run'], ['--cuba']]) {
+      const r = await run(args(extra), data(), undefined, { TAMBAT_SAPU_KERING: '1', TAMBAT_SAPU_HIDUP: '1' });
+      expect([r.rc, r.stdout, r.stderr]).toEqual([3, '', dry]);
+      expect([r.keyReads, r.opened, r.sent.length]).toEqual([0, 0, 0]);
+    }
+  });
+
+  it('reads process.env when no environment is passed: the test config sets the dry switch', async () => {
+    expect(process.env.TAMBAT_SAPU_KERING).toBe('1');
+    for (const extra of [[], ['--dry-run']]) {
+      const r = await run(args(extra), data(), undefined, null);
+      expect([r.rc, r.stdout, r.stderr]).toEqual([3, '', dry]);
+      expect([r.keyReads, r.opened, r.sent.length]).toEqual([0, 0, 0]);
+    }
+  });
+
+  it('a dry run needs no live switch and prints the plan as before', async () => {
+    const r = await run(args(['--dry-run']), data(), undefined, {});
+    expect(r.rc).toBe(0);
+    expect([r.keyReads, r.opened, r.sent.length]).toEqual([1, 1, 0]);
+    expect(JSON.parse(r.stdout)).toMatchObject({ from: keys.address, to, totalSats: 5000, sent: false });
+  });
+
+  it('a usage error stays exit 2 before the switch is looked at', async () => {
+    const r = await run(['--key', keyFile], data(), undefined, {});
+    expect([r.rc, r.stdout, r.stderr, r.keyReads]).toEqual([2, '', `${USAGE}\n`, 0]);
   });
 });

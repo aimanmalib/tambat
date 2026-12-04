@@ -5,7 +5,9 @@
  * `--from` must be the address that key controls, or nothing is read from the chain. `--dry-run` (alias `--cuba`)
  * prints the coins, total, fee and amount as JSON and sends nothing. Without it the transaction is sent through the
  * configured chain servers and stdout is exactly `<txid>\n`.
- * Exit codes: 0 done, 1 chain or send failure, 2 usage, 3 refused (nothing sent).
+ * Before the key file is read: TAMBAT_SAPU_KERING set refuses in every mode, and a live run needs TAMBAT_SAPU_HIDUP=1
+ * (src/node/live-switch.ts, docs/decisions/0029-live-switch.md).
+ * Exit codes: 0 done, 1 chain or send failure, 2 usage, 3 refused (nothing sent; also a refusal by the switch).
  * Errors are fixed messages: no phrase, key, file content or library message is ever printed (docs/SWEEP.md).
  */
 import { readFileSync, realpathSync } from 'node:fs';
@@ -14,6 +16,7 @@ import { binToHex } from '@bitauth/libauth';
 import { config } from '../src/config.js';
 import { electrumChain, scripthashOf, type ChainSource, type OpenChain } from '../src/core/anchor-chain.js';
 import { keysFromPhrase } from '../src/core/paytaca.js';
+import { SWEEP_SWITCH, switchRefusal } from '../src/node/live-switch.js';
 import { coinFromSource, planSweep, recipientScript, sourceScript, type SweepCoin, type SweepLimits, type SweepRefusal } from '../src/node/sweep.js';
 
 export interface SweepDeps {
@@ -23,6 +26,8 @@ export interface SweepDeps {
   out: (text: string) => void;
   err: (text: string) => void;
   limits?: SweepLimits;
+  /** The environment the live switch reads; defaults to process.env. */
+  env?: Readonly<Record<string, string | undefined>>;
 }
 
 /** An error whose message is fixed text, safe to print. */
@@ -97,6 +102,29 @@ const limitsFromConfig = (): SweepLimits => ({
 });
 
 const outpoint = (c: SweepCoin) => `${c.txid}:${c.vout}`;
+
+/**
+ * Runs the command. Returns the exit code; prints only fixed messages and public values. The live switch is checked
+ * here, before `sweep` reads the key file or opens the chain.
+ */
+export async function main(argv: string[], deps: SweepDeps): Promise<number> {
+  const args = parseArgs(argv);
+  if (!args) {
+    deps.err(USAGE);
+    return 2;
+  }
+  const refusal = switchRefusal(SWEEP_SWITCH, !args.dryRun, deps.env ?? process.env);
+  if (refusal) {
+    deps.err(refusal);
+    return 3;
+  }
+  try {
+    return await sweep(args, deps, deps.limits ?? limitsFromConfig());
+  } catch (e) {
+    deps.err(e instanceof SweepError ? e.message : 'unexpected error');
+    return e instanceof SweepError ? e.code : 1;
+  }
+}
 
 /** Every coin of the address with its token flag, read from each coin's source transaction. */
 async function readCoins(chain: ChainSource, address: string, source: Uint8Array): Promise<SweepCoin[]> {
@@ -178,21 +206,6 @@ async function sweep(args: Args, deps: SweepDeps, limits: SweepLimits): Promise<
     return 0;
   } finally {
     await chain.close().catch(() => undefined);
-  }
-}
-
-/** Runs the command. Returns the exit code; prints only fixed messages and public values. */
-export async function main(argv: string[], deps: SweepDeps): Promise<number> {
-  const args = parseArgs(argv);
-  if (!args) {
-    deps.err(USAGE);
-    return 2;
-  }
-  try {
-    return await sweep(args, deps, deps.limits ?? limitsFromConfig());
-  } catch (e) {
-    deps.err(e instanceof SweepError ? e.message : 'unexpected error');
-    return e instanceof SweepError ? e.code : 1;
   }
 }
 
