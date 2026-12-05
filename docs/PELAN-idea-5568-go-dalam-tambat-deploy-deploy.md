@@ -15,18 +15,17 @@ dalam log deploy; penegasan tidak dilonggarkan; gagal dua kali tetap mengundur.
 (`--retries=2`). Playwright `--retries` = https://playwright.dev/docs/test-retries (dokumen rasmi).
 
 ## ⭐ MULA DI SINI — keadaan
-R1 SIAP 5 Dis 2026: `deploy/deploy.sh` `browser_check` kini `npx playwright test --retries=1 --reporter=line`; dua kes baharu dalam
-`tests/deploy-script.test.ts` (tepat satu `--retries=1`; tiada `|| true` dalam `browser_check`; gagal → `exec "$SELF" --rollback`).
-Sabotaj diukur: buang bendera / `--retries=2` / `|| true` → masing-masing 1 merah. **Seterusnya: R2** (bukti "flaky" di hos, folder
-sementara di luar repo). Fakta perancang: `playwright.config.ts` `retries: CI ? 1 : 0`, deploy tidak menetapkan `CI`; laman bercorak
-sama jamin/sampan-kirim tiada cubaan semula, tuai `live ? 1 : 0`, sampan `--retries=2`. Keputusan → `docs/decisions/` (0030).
+R1 + R2 + R3 SIAP 5 Dis 2026 — **pelan HABIS** (tiada potongan agen lagi). `browser_check` = `--retries=1 --reporter=line`;
+R2 diukur melalui pelari pelayar (spec sementara di luar repo, dibuang): lulus cubaan kedua → `1 flaky` rc 0; gagal dua kali →
+`1 failed` rc 1; `line` cukup (tiada `list` tambahan). Keluaran mentah dalam ADR 0030; NEXT.md: `CI=1` tidak perlu lagi.
+Bendera aktif pada deploy Tambat seterusnya (KP3). jamin/sampan-kirim: direkod dalam ADR sahaja (repo lain).
 
 ## Kemajuan
 | # | Potongan | Siapa | Bukti untuk SIAP | Status |
 |---|---|---|---|---|
 | R1 | Tambah `--retries=1` pada `npx playwright test` dalam `browser_check` (kekal `--reporter=line`); tambah kes dalam `tests/deploy-script.test.ts`: baris `playwright test` ada `--retries=1`, tiada `--retries=` lain, dan `browser_check` masih dipanggil dengan `undo` bila gagal (tiada `|| true`). Sabotaj: buang bendera → ujian merah. | agen | vitest sasaran `tests/deploy-script.test.ts` hijau; merah bila bendera dibuang; `bash -n deploy/deploy.sh` | ✅ 5 Dis |
-| R2 | [hos] Buktikan "flaky" kelihatan: dalam folder sementara, spec Playwright kecil yang gagal cubaan pertama dan lulus kedua, jalankan `ujian-pelayar.sh npx playwright test --retries=1 --reporter=line`; tangkap baris ringkasan (`1 flaky`). Kalau `line` tidak mencetaknya jelas → tukar kepada `--reporter=line,list` dalam R1 dan ulang. Spec yang gagal dua kali → rc≠0. Tiada deploy sebenar. | agen | keluaran mentah menunjukkan "flaky" + rc 0 dan rc≠0 kes dua kali gagal, dilampirkan dalam ADR | ⬜ |
-| R3 | ADR `docs/decisions/0030-live-check-one-retry.md` (EN, pendek: masalah, bukti 3 Dis, keputusan satu cubaan, bukan skop, laman bercorak sama jamin/sampan-kirim belum ada bendera + sampan/tuai sudah, undur = buang bendera). Kemas `NEXT.md` satu baris bila perlu. | agen | fail ada; `npm test` sasaran docs hijau; tiada laluan rumah/nama alat rumah dalam teks | ⬜ |
+| R2 | [hos] Buktikan "flaky" kelihatan: dalam folder sementara, spec Playwright kecil yang gagal cubaan pertama dan lulus kedua, jalankan `ujian-pelayar.sh npx playwright test --retries=1 --reporter=line`; tangkap baris ringkasan (`1 flaky`). Kalau `line` tidak mencetaknya jelas → tukar kepada `--reporter=line,list` dalam R1 dan ulang. Spec yang gagal dua kali → rc≠0. Tiada deploy sebenar. | agen | keluaran mentah menunjukkan "flaky" + rc 0 dan rc≠0 kes dua kali gagal, dilampirkan dalam ADR | ✅ 5 Dis |
+| R3 | ADR `docs/decisions/0030-live-check-one-retry.md` (EN, pendek: masalah, bukti 3 Dis, keputusan satu cubaan, bukan skop, laman bercorak sama jamin/sampan-kirim belum ada bendera + sampan/tuai sudah, undur = buang bendera). Kemas `NEXT.md` satu baris bila perlu. | agen | fail ada; `npm test` sasaran docs hijau; tiada laluan rumah/nama alat rumah dalam teks | ✅ 5 Dis |
 
 Perlu pemilik: tiada. Lalai: laman jamin dan sampan-kirim TIDAK diubah dalam projek ini (repo lain); direkod dalam ADR.
 
