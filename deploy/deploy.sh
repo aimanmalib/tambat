@@ -37,8 +37,8 @@ hold_previous() {  # $1 = image ID the replaced container ran: keep it by ID in 
   echo "rollback image held: tambat:$prev (${id:7:12})"
 }
 
-browser_check() {  # read-only checks, two engines, against the public URL
-  (cd .. && E2E_BASE_URL="$URL" E2E_LIVE_LOOKUP="${LIVE_LOOKUP:-}" E2E_LIVE_REVOKED="${LIVE_REVOKED:-}" $BROWSER_CMD npx playwright test --reporter=line)
+browser_check() {  # read-only checks, two engines, against the public URL; one retry for a passing run hit by a host network blip
+  (cd .. && E2E_BASE_URL="$URL" E2E_LIVE_LOOKUP="${LIVE_LOOKUP:-}" E2E_LIVE_REVOKED="${LIVE_REVOKED:-}" $BROWSER_CMD npx playwright test --retries=1 --reporter=line)
 }
 
 mode=${1:-deploy}

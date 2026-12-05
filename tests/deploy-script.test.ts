@@ -21,4 +21,21 @@ describe('deploy script', () => {
     expect(after.filter((l) => l.includes('"$0"'))).toEqual([]);
     expect(after.some((l) => l.includes('exec "$SELF" --rollback'))).toBe(true);
   });
+
+  // A host network blip (net::ERR_NETWORK_CHANGED mid-download) must not roll back a good deploy: one retry, no more.
+  it('runs the live browser check with exactly one retry', () => {
+    const runs = lines.filter((l) => /\bplaywright test\b/.test(l) && !l.trimStart().startsWith('#'));
+    expect(runs).toHaveLength(1);
+    expect(runs[0].match(/--retries=\S+/g)).toEqual(['--retries=1']);
+    expect(runs[0]).toContain('--reporter=line');
+  });
+
+  it('still rolls back when the browser check fails twice', () => {
+    const fn = lines.findIndex((l) => /^browser_check\(\) \{/.test(l));
+    const body = lines.slice(fn, lines.findIndex((l, i) => i > fn && /^\}/.test(l)) + 1).join('\n');
+    expect(body).not.toMatch(/\|\|\s*true/);
+    const gate = lines.findIndex((l) => /^if .*! browser_check; then$/.test(l));
+    expect(gate).toBeGreaterThan(fn);
+    expect(lines[gate + 1]).toContain('exec "$SELF" --rollback');
+  });
 });
